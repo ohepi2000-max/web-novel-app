@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#231D16">
+<title>원고지 — 웹소설 집필</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F6F1E6;
+    --paper-deep:#EFE7D6;
+    --ink:#2A2318;
+    --ink-soft:#726A5A;
+    --seal:#AC3B29;
+    --seal-soft:#AC3B2919;
+    --gold:#A9814F;
+    --line:#DFD4B8;
+    --white:#FFFEFB;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{
+    margin:0;height:100%;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Noto Sans KR',sans-serif;
+    overflow:hidden;
+  }
+  body{
+    background-image:
+      radial-gradient(ellipse at 20% -10%, #FFFDF7 0%, transparent 55%),
+      radial-gradient(ellipse at 100% 110%, #EFE4CC 0%, transparent 50%);
+  }
+  #app{position:relative;height:100vh;height:100dvh;width:100%;max-width:560px;margin:0 auto;overflow:hidden;}
+  .screen{
+    position:absolute;inset:0;
+    display:flex;flex-direction:column;
+    background:var(--paper);
+    transition:transform .32s cubic-bezier(.22,.61,.36,1), opacity .32s ease;
+  }
+  #screen-editor{transform:translateX(100%);}
+  #app.editor-open #screen-list{transform:translateX(-16%);opacity:.5;}
+  #app.editor-open #screen-editor{transform:translateX(0);}
+
+  /* ---------- LIST SCREEN ---------- */
+  #screen-list header{
+    padding:22px 20px 14px;
+    border-bottom:1px solid var(--line);
+    flex-shrink:0;
+  }
+  .brand-row{display:flex;align-items:baseline;justify-content:space-between;gap:10px;}
+  .brand{
+    font-family:'Noto Serif KR',serif;font-weight:700;font-size:13px;
+    letter-spacing:.24em;color:var(--seal);text-transform:uppercase;
+  }
+  #novel-title{
+    font-family:'Noto Serif KR',serif;font-weight:700;font-size:22px;
+    background:transparent;border:none;color:var(--ink);width:100%;
+    padding:6px 0 0;outline:none;
+  }
+  #novel-title::placeholder{color:var(--ink-soft);}
+  .stat-strip{
+    display:flex;gap:14px;margin-top:12px;font-family:'JetBrains Mono',monospace;
+  }
+  .stat{
+    display:flex;flex-direction:column;gap:2px;
+  }
+  .stat b{font-size:17px;font-weight:600;}
+  .stat span{font-size:10px;color:var(--ink-soft);letter-spacing:.05em;}
+
+  #episode-list{flex:1;overflow-y:auto;padding:14px 16px 100px;}
+  .empty-state{
+    text-align:center;padding:60px 20px;color:var(--ink-soft);
+  }
+  .empty-state .stamp-ghost{
+    width:56px;height:56px;margin:0 auto 16px;border-radius:50%;
+    border:2px dashed var(--line);display:flex;align-items:center;justify-content:center;
+    font-family:'Noto Serif KR',serif;color:var(--line);font-size:20px;
+  }
+  .ep-card{
+    display:flex;align-items:center;gap:12px;
+    background:var(--white);border:1px solid var(--line);
+    border-radius:var(--radius);padding:14px 14px;margin-bottom:10px;
+    position:relative;overflow:hidden;
+    transition:transform .15s ease;
+  }
+  .ep-card:active{transform:scale(.985);}
+  .ep-index{
+    font-family:'Noto Serif KR',serif;font-weight:700;font-size:15px;
+    color:var(--seal);width:34px;flex-shrink:0;
+  }
+  .ep-main{flex:1;min-width:0;}
+  .ep-title{font-weight:700;font-size:15px;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .ep-preview{font-size:12.5px;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .ep-meta{
+    display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0;
+    font-family:'JetBrains Mono',monospace;
+  }
+  .ep-pages{font-size:13px;font-weight:600;color:var(--ink);}
+  .ep-time{font-size:10px;color:var(--ink-soft);}
+  .ep-delete{
+    flex-shrink:0;width:30px;height:30px;border-radius:50%;border:none;
+    background:transparent;color:var(--ink-soft);font-size:16px;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .ep-delete.confirm{background:var(--seal);color:#fff;}
+
+  #fab-add{
+    position:absolute;right:20px;bottom:24px;
+    width:56px;height:56px;border-radius:50%;border:none;
+    background:var(--ink);color:var(--paper);font-size:26px;
+    box-shadow:0 8px 20px rgba(42,35,24,.28);
+    display:flex;align-items:center;justify-content:center;line-height:0;
+    z-index:5;
+  }
+  #fab-add:active{transform:scale(.94);}
+
+  /* ---------- EDITOR SCREEN ---------- */
+  #screen-editor{z-index:10;}
+  .editor-header{
+    display:flex;align-items:center;gap:8px;
+    padding:14px 12px;border-bottom:1px solid var(--line);flex-shrink:0;
+  }
+  #btn-back{
+    width:36px;height:36px;border:none;background:transparent;color:var(--ink);
+    font-size:20px;display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  }
+  #episode-title-input{
+    flex:1;min-width:0;border:none;background:transparent;outline:none;
+    font-family:'Noto Serif KR',serif;font-weight:700;font-size:17px;color:var(--ink);
+    padding:6px 4px;
+  }
+  #save-indicator{
+    flex-shrink:0;width:30px;height:30px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Noto Serif KR',serif;font-size:11px;font-weight:700;
+    border:1.5px solid var(--line);color:var(--ink-soft);
+    transition:all .25s ease;
+  }
+  #save-indicator.saving{border-color:var(--gold);color:var(--gold);}
+  #save-indicator.saved{
+    border-color:var(--seal);color:var(--seal);
+    transform:scale(1.08) rotate(-8deg);
+  }
+
+  #episode-body{
+    flex:1;width:100%;resize:none;border:none;outline:none;
+    background:transparent;color:var(--ink);
+    font-family:'Noto Serif KR',serif;font-size:17px;line-height:2;
+    padding:20px 20px 10px;
+  }
+  #episode-body::placeholder{color:var(--ink-soft);font-family:'Noto Sans KR',sans-serif;}
+
+  .editor-footer{
+    flex-shrink:0;display:flex;align-items:center;justify-content:space-between;
+    padding:10px 20px 16px;border-top:1px solid var(--line);
+    font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--ink-soft);
+  }
+  .page-badge{
+    display:flex;align-items:center;gap:6px;color:var(--ink);font-weight:600;
+  }
+  .page-stack{
+    position:relative;width:16px;height:18px;flex-shrink:0;
+  }
+  .page-stack span{
+    position:absolute;inset:0;border:1.3px solid var(--gold);border-radius:2px;background:var(--paper);
+  }
+  .page-stack span:nth-child(1){transform:translate(2px,-2px);opacity:.5;}
+  .page-stack span:nth-child(2){transform:translate(1px,-1px);opacity:.75;}
+  .page-stack span:nth-child(3){}
+
+  #toast{
+    position:fixed;left:50%;bottom:26px;transform:translate(-50%,120%);
+    background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:20px;
+    font-size:12.5px;z-index:50;transition:transform .3s ease;white-space:nowrap;
+  }
+  #toast.show{transform:translate(-50%,0);}
+
+  ::-webkit-scrollbar{width:0;height:0;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- LIST -->
+  <div id="screen-list" class="screen active">
+    <header>
+      <div class="brand-row"><span class="brand">원고지</span></div>
+      <input id="novel-title" placeholder="제목 없는 소설" maxlength="60">
+      <div class="stat-strip">
+        <div class="stat"><b id="stat-episodes">0</b><span>회차</span></div>
+        <div class="stat"><b id="stat-chars">0</b><span>총 글자수</span></div>
+        <div class="stat"><b id="stat-pages">0</b><span>원고지 매 (200자)</span></div>
+      </div>
+    </header>
+    <div id="episode-list"></div>
+    <button id="fab-add" aria-label="새 회차">＋</button>
+  </div>
+
+  <!-- EDITOR -->
+  <div id="screen-editor" class="screen">
+    <div class="editor-header">
+      <button id="btn-back" aria-label="목록으로">←</button>
+      <input id="episode-title-input" placeholder="회차 제목" maxlength="60">
+      <div id="save-indicator">·</div>
+    </div>
+    <textarea id="episode-body" placeholder="이야기를 시작하세요…" spellcheck="false"></textarea>
+    <div class="editor-footer">
+      <span id="char-count">0자</span>
+      <span class="page-badge">
+        <span class="page-stack"><span></span><span></span><span></span></span>
+        <span id="page-count">0매</span>
+      </span>
+    </div>
+  </div>
+
+</div>
+<div id="toast"></div>
+
+<script>
+(function(){
+  const STORAGE_KEY = 'novel:project';
+  const app = document.getElementById('app');
+  const screenList = document.getElementById('screen-list');
+  const screenEditor = document.getElementById('screen-editor');
+  const novelTitleInput = document.getElementById('novel-title');
+  const episodeListEl = document.getElementById('episode-list');
+  const fabAdd = document.getElementById('fab-add');
+  const btnBack = document.getElementById('btn-back');
+  const titleInput = document.getElementById('episode-title-input');
+  const bodyInput = document.getElementById('episode-body');
+  const saveIndicator = document.getElementById('save-indicator');
+  const charCountEl = document.getElementById('char-count');
+  const pageCountEl = document.getElementById('page-count');
+  const toastEl = document.getElementById('toast');
+  const statEpisodes = document.getElementById('stat-episodes');
+  const statChars = document.getElementById('stat-chars');
+  const statPages = document.getElementById('stat-pages');
+
+  const PAGE_UNIT = 200; // 원고지 1매 = 200자 기준
+  let project = { title: '', episodes: [] };
+  let currentId = null;
+  let saveTimer = null;
+  let deleteArmedId = null;
+
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastEl._t);
+    toastEl._t = setTimeout(()=>toastEl.classList.remove('show'), 2200);
+  }
+
+  function pagesOf(len){
+    return len === 0 ? 0 : Math.ceil(len / PAGE_UNIT);
+  }
+
+  function fmtTime(ts){
+    if(!ts) return '';
+    const d = new Date(ts);
+    const now = new Date();
+    const sameDay = d.toDateString() === now.toDateString();
+    if(sameDay){
+      return d.getHours().toString().padStart(2,'0') + ':' + d.getMinutes().toString().padStart(2,'0');
+    }
+    return (d.getMonth()+1) + '.' + d.getDate();
+  }
+
+  async function loadProject(){
+    try{
+      const res = await window.storage.get(STORAGE_KEY, false);
+      if(res && res.value){
+        project = JSON.parse(res.value);
+        if(!Array.isArray(project.episodes)) project.episodes = [];
+      }
+    }catch(e){
+      // 최초 실행이거나 저장된 데이터 없음
+      project = { title: '', episodes: [] };
+    }
+    novelTitleInput.value = project.title || '';
+    renderList();
+  }
+
+  async function persist(showIndicator){
+    try{
+      const result = await window.storage.set(STORAGE_KEY, JSON.stringify(project), false);
+      if(!result) throw new Error('empty result');
+      if(showIndicator){
+        saveIndicator.classList.remove('saving');
+        saveIndicator.classList.add('saved');
+        saveIndicator.textContent = '印';
+        setTimeout(()=>{
+          saveIndicator.classList.remove('saved');
+          saveIndicator.textContent = '·';
+        }, 900);
+      }
+    }catch(e){
+      toast('저장에 실패했습니다. 다시 시도해주세요.');
+      if(showIndicator){
+        saveIndicator.classList.remove('saving');
+        saveIndicator.textContent = '!';
+      }
+    }
+  }
+
+  function scheduleSave(){
+    saveIndicator.classList.add('saving');
+    saveIndicator.textContent = '…';
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(()=>persist(true), 550);
+  }
+
+  function flushSave(){
+    clearTimeout(saveTimer);
+    return persist(false);
+  }
+
+  function totalStats(){
+    const chars = project.episodes.reduce((s,e)=>s + (e.body ? e.body.length : 0), 0);
+    return { count: project.episodes.length, chars, pages: pagesOf(chars) };
+  }
+
+  function renderList(){
+    const { count, chars, pages } = totalStats();
+    statEpisodes.textContent = count;
+    statChars.textContent = chars.toLocaleString();
+    statPages.textContent = pages.toLocaleString();
+
+    episodeListEl.innerHTML = '';
+    if(project.episodes.length === 0){
+      episodeListEl.innerHTML =
+        '<div class="empty-state">' +
+          '<div class="stamp-ghost">印</div>' +
+          '첫 회차를 시작해보세요' +
+        '</div>';
+      return;
+    }
+    project.episodes.forEach((ep, idx) => {
+      const len = ep.body ? ep.body.length : 0;
+      const card = document.createElement('div');
+      card.className = 'ep-card';
+      card.innerHTML =
+        '<div class="ep-index">' + (idx+1) + '화</div>' +
+        '<div class="ep-main">' +
+          '<div class="ep-title"></div>' +
+          '<div class="ep-preview"></div>' +
+        '</div>' +
+        '<div class="ep-meta">' +
+          '<div class="ep-pages">' + pagesOf(len) + '매</div>' +
+          '<div class="ep-time">' + fmtTime(ep.updatedAt) + '</div>' +
+        '</div>' +
+        '<button class="ep-delete" aria-label="삭제">✕</button>';
+      card.querySelector('.ep-title').textContent = ep.title || (idx+1) + '화';
+      card.querySelector('.ep-preview').textContent = ep.body ? ep.body.slice(0,40).replace(/\n/g,' ') : '아직 내용이 없습니다';
+
+      card.addEventListener('click', (e)=>{
+        if(e.target.closest('.ep-delete')) return;
+        openEditor(ep.id);
+      });
+
+      const delBtn = card.querySelector('.ep-delete');
+      delBtn.addEventListener('click', (e)=>{
+        e.stopPropagation();
+        if(deleteArmedId === ep.id){
+          deleteEpisode(ep.id);
+          deleteArmedId = null;
+        } else {
+          deleteArmedId = ep.id;
+          delBtn.classList.add('confirm');
+          delBtn.textContent = '삭제';
+          setTimeout(()=>{
+            if(deleteArmedId === ep.id){
+              deleteArmedId = null;
+              delBtn.classList.remove('confirm');
+              delBtn.textContent = '✕';
+            }
+          }, 2200);
+        }
+      });
+
+      episodeListEl.appendChild(card);
+    });
+  }
+
+  function addEpisode(){
+    const id = 'ep_' + Date.now() + '_' + Math.random().toString(36).slice(2,7);
+    const ep = {
+      id,
+      title: (project.episodes.length + 1) + '화',
+      body: '',
+      createdAt: Date.now(),
+      updatedAt: Date.now()
+    };
+    project.episodes.push(ep);
+    persist(false);
+    openEditor(id);
+  }
+
+  function deleteEpisode(id){
+    project.episodes = project.episodes.filter(e => e.id !== id);
+    persist(false);
+    renderList();
+    toast('회차를 삭제했습니다.');
+  }
+
+  function openEditor(id){
+    currentId = id;
+    const ep = project.episodes.find(e => e.id === id);
+    if(!ep) return;
+    titleInput.value = ep.title || '';
+    bodyInput.value = ep.body || '';
+    updateCounts();
+    app.classList.add('editor-open');
+    setTimeout(()=>bodyInput.focus({preventScroll:true}), 260);
+  }
+
+  function closeEditor(){
+    flushSave().then(renderList);
+    app.classList.remove('editor-open');
+    currentId = null;
+  }
+
+  function updateCounts(){
+    const len = bodyInput.value.length;
+    charCountEl.textContent = len.toLocaleString() + '자';
+    pageCountEl.textContent = pagesOf(len).toLocaleString() + '매';
+  }
+
+  function onEditorInput(){
+    const ep = project.episodes.find(e => e.id === currentId);
+    if(!ep) return;
+    ep.title = titleInput.value;
+    ep.body = bodyInput.value;
+    ep.updatedAt = Date.now();
+    updateCounts();
+    scheduleSave();
+  }
+
+  novelTitleInput.addEventListener('input', ()=>{
+    project.title = novelTitleInput.value;
+    scheduleSaveTitle();
+  });
+  let titleTimer = null;
+  function scheduleSaveTitle(){
+    clearTimeout(titleTimer);
+    titleTimer = setTimeout(()=>persist(false), 500);
+  }
+
+  fabAdd.addEventListener('click', addEpisode);
+  btnBack.addEventListener('click', closeEditor);
+  titleInput.addEventListener('input', onEditorInput);
+  bodyInput.addEventListener('input', onEditorInput);
+
+  // 브라우저/탭을 닫기 직전에도 저장 시도
+  window.addEventListener('pagehide', ()=>{ if(currentId) flushSave(); });
+
+  loadProject();
+})();
+</script>
+</body>
+</html>
